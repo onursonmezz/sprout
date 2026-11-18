@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Sprout's cloud backup has no sign-in: each backup is one document whose id
+// is the user's 16-character backup code, and knowing the code is what gives
+// access. So these rules allow reading or writing one document by its exact
+// code, but never listing the collection (which would reveal every code) and
+// never deleting. Everything else in the database is closed.
+//
+// To apply: Firebase console > Firestore Database > Rules, paste this whole
+// file, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /backups/{code} {
+      function validCode() {
+        return code.matches('^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$');
+      }
+      function validBackup() {
+        return request.resource.data.keys().hasOnly(['plants', 'savedAt'])
+          && request.resource.data.plants is list
+          && request.resource.data.savedAt is string;
+      }
+
+      allow get: if validCode();
+      allow create, update: if validCode() && validBackup();
+      allow list, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

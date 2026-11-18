@@ -35,7 +35,10 @@ export async function fetchLocalConditions(): Promise<LocalConditions | null> {
     const { granted } = await Location.getForegroundPermissionsAsync();
     if (!granted) return null;
     const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
-    const { latitude, longitude } = position.coords;
+    // Rounded to about 1 km: plenty for weather, and the exact home address
+    // never leaves the phone.
+    const latitude = Math.round(position.coords.latitude * 100) / 100;
+    const longitude = Math.round(position.coords.longitude * 100) / 100;
     const url =
       `${OPEN_METEO_URL}?latitude=${latitude}&longitude=${longitude}` +
       `&daily=sunrise,sunset,precipitation_sum,temperature_2m_min,temperature_2m_max` +
