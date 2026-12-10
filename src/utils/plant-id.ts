@@ -43,7 +43,13 @@ function getModel() {
 
 /** Crops the middle of the photo and shrinks it to the model's input — the same
  * preparation the model was tested with (a centred square of 224/255 of the
- * short side). */
+ * short side).
+ *
+ * Android's resize only blends the 2×2 pixels nearest each new pixel, so one
+ * big jump (say 1400 → 224) skips most of the photo and leaves it grainy —
+ * nothing like the smooth shrink the model was trained on. Halving step by step
+ * makes every step a true 2×2 average. Measured on the home-photo test set
+ * (bitki-tanima/telefon-sina.py). */
 async function photoToPixels(uri: string): Promise<Float32Array> {
   const original = await ImageManipulator.manipulate(uri).renderAsync();
   const side = Math.floor((Math.min(original.width, original.height) * SIZE) / 255);
@@ -54,6 +60,10 @@ async function photoToPixels(uri: string): Promise<Float32Array> {
     width: side,
     height: side,
   });
+  for (let step = side; step > 2 * SIZE; ) {
+    step = Math.round(step / 2);
+    context.resize({ width: step, height: step });
+  }
   context.resize({ width: SIZE, height: SIZE });
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 1, base64: true });

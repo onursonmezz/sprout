@@ -22,6 +22,12 @@ async function shrink(uri: string, width: number, height: number): Promise<strin
   if (Platform.OS === 'web' || Math.max(width, height) <= MAX_SIDE) return uri;
   try {
     const context = ImageManipulator.manipulate(uri);
+    // Halve step by step: Android's resize blends only 2×2 neighbouring pixels,
+    // so one big jump leaves the photo grainy (and harder to identify).
+    for (let side = Math.max(width, height); side > 2 * MAX_SIDE; ) {
+      side = Math.round(side / 2);
+      context.resize(width >= height ? { width: side } : { height: side });
+    }
     context.resize(width >= height ? { width: MAX_SIDE } : { height: MAX_SIDE });
     const image = await context.renderAsync();
     const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
