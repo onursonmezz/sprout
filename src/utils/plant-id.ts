@@ -7,10 +7,13 @@ import { PLANT_ID_LABELS } from '@/data/plant-id-labels';
 import { speciesGuide, type SpeciesRecord } from '@/data/species-guide';
 
 /** On-device plant identification (see bitki-tanima/ in the parent folder for
- * how the model was trained). The model takes a 224×224 RGB photo as 0–255
+ * how the model was trained). The model takes a 288×288 RGB photo as 0–255
  * floats and returns one probability per label in PLANT_ID_LABELS. */
 
-const SIZE = 224;
+const SIZE = 288;
+/** Share of the short side kept by the centred crop (same as training's
+ * Resize(1.14 × size) + CenterCrop(size)). */
+const CROP = 224 / 255;
 /** Below this, the screen says "not sure" and leaves the choice to the user. On
  * the home-photo test set, guesses at or above 70% were right 94% of the time. */
 export const PLANT_ID_CONFIDENT = 0.7;
@@ -52,7 +55,7 @@ function getModel() {
  * (bitki-tanima/telefon-sina.py). */
 async function photoToPixels(uri: string): Promise<Float32Array> {
   const original = await ImageManipulator.manipulate(uri).renderAsync();
-  const side = Math.floor((Math.min(original.width, original.height) * SIZE) / 255);
+  const side = Math.floor(Math.min(original.width, original.height) * CROP);
   const context = ImageManipulator.manipulate(uri);
   context.crop({
     originX: Math.floor((original.width - side) / 2),
