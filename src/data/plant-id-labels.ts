@@ -222,6 +222,7 @@ export const PLANT_ID_LABELS: string[] = [
   'pelargonium-peltatum',
   'pellaea-rotundifolia',
   'pentas-lanceolata',
+  'peperomia-argyreia',
   'peperomia-caperata',
   'peperomia-obtusifolia',
   'peperomia-rotundifolia',
